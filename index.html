@@ -849,7 +849,7 @@ async function panel(g){
  <label id="mathsubtopiclabel" hidden>Alt başlık<select id="mathsubtopic"></select></label>
  <label id="categorylabel">Tür<input name="kategori" required value="Çalışma kâğıdı" maxlength="60"></label>
  <label>Açıklama<textarea name="aciklama" maxlength="1000"></textarea></label>
- ${row?'':'<label>PDF veya ZIP dosyası (en fazla 50 MB)<input id="pdf" type="file" accept=".pdf,.zip,application/pdf,application/zip,application/x-zip-compressed" required></label><p class="upload-help">Günlük plan ve defter çizelgesini aynı ZIP klasöründe tek seferde yükleyin. ZIP içindeki Word dosyaları düzenlenebilir kalır.</p>'}
+ ${row?'':'<label>PDF veya ZIP dosyası (en fazla 50 MB)<input id="pdf" type="file" required></label><p class="upload-help">Günlük plan ve defter çizelgesini aynı ZIP klasöründe tek seferde yükleyin. ZIP içindeki Word dosyaları düzenlenebilir kalır.</p>'}
  <label><input type="checkbox" name="yayinda"> Herkese açık yayımla</label>
  <label><input type="checkbox" name="one_cikar"> ⭐ Ana sayfada öne çıkar</label>
  <small>İşaretlemezseniz yayımlanan dosya yalnızca arşivde görünür.</small>
