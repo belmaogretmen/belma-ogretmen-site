@@ -1243,6 +1243,41 @@ async function panel(g){
 function staticRecord(c){
  return {sinif:Number(c.dataset.grade||0),ders:c.dataset.lesson||'',kategori:c.dataset.type||'',baslik:c.querySelector('h3')?.textContent||'',topic:c.dataset.topic||''}
 }
+function directoryGameKey(value){
+ try{const u=new URL(value,location.href);if(u.origin===location.origin)u.searchParams.delete('v');return u.href}catch{return ''}
+}
+function renderUploadedGames(route,rows){
+ if(route!=='index'&&route!=='egitici-oyunlar')return new Set();
+ const directory=route==='index'?$('section[aria-labelledby="belma-yeni-oyun"] .directory-grid'):$('.archive-main .directory-grid');
+ if(!directory)return new Set();
+ const seen=new Set(Array.from(directory.querySelectorAll('a[href]')).map(a=>directoryGameKey(a.href)));
+ const represented=new Set(),categoryAnchor=Array.from(directory.children).find(a=>(a.getAttribute('href')||'').startsWith('#/ara?'));
+ const sidebar=route==='egitici-oyunlar'?$('#archive-sections'):null;
+ const sidebarAnchor=sidebar?Array.from(sidebar.children).find(a=>(a.getAttribute('href')||'').startsWith('#/ara?')):null;
+ let added=0;
+ for(const r of rows){
+  const media=mediaRecord(r);if(media?.kind!=='game'||sectionOf(r)!=='egitici-oyunlar')continue;
+  const key=directoryGameKey(media.url);if(!key)continue;
+  if(seen.has(key)){represented.add(r.id);continue}
+  if(route==='index'&&added>=6)continue;
+  const a=document.createElement('a');a.className='directory-card';a.href=media.url;a.rel='noopener';
+  a.style.cssText='background:#e0f5f7;border-color:#9ed8df;color:#135c71!important';
+  a.setAttribute('aria-label',r.baslik+' interaktif oyununu aç');
+  const img=document.createElement('img');img.alt=r.baslik+' oyun kapağı';img.width=120;img.height=150;img.loading='lazy';img.referrerPolicy='no-referrer';img.style.cssText='width:clamp(86px,18vw,120px);height:auto;flex:none;border-radius:10px;object-fit:contain';
+  const icon=document.createElement('span');icon.className='round-icon';icon.textContent='🎮';icon.setAttribute('aria-hidden','true');
+  if(media.cover){img.src=media.cover;img.onerror=()=>img.replaceWith(icon);a.append(img)}
+  else if(media.coverPath){a.append(icon);signedMediaPath(media.coverPath).then(url=>{if(a.isConnected){img.src=url;img.onerror=()=>img.replaceWith(icon);icon.replaceWith(img)}}).catch(()=>{})}
+  else a.append(icon);
+  const details=document.createElement('span');details.style.minWidth='0';
+  const title=document.createElement('strong');title.textContent=r.baslik;title.style.cssText='color:#135c71!important';
+  const subtitle=document.createElement('small');subtitle.textContent=(Number(r.sinif)||0)+'. Sınıf · İnteraktif Oyun · Oyna';subtitle.style.cssText='color:#135c71!important';
+  details.append(title,subtitle);const play=document.createElement('span');play.setAttribute('aria-hidden','true');play.textContent='▶';a.append(details,play);
+  directory.insertBefore(a,categoryAnchor||null);
+  if(sidebar){const link=document.createElement('a');link.href=media.url;link.rel='noopener';link.textContent=r.baslik+' ('+(Number(r.sinif)||0)+'. Sınıf)';sidebar.insertBefore(link,sidebarAnchor||null)}
+  seen.add(key);represented.add(r.id);added++;
+ }
+ return represented;
+}
 async function show(){
  const g=++generation; if(thumbObserver)thumbObserver.disconnect();thumbQueue.length=0;++thumbEpoch;
  const [raw,qs]=location.hash.slice(2).split('?'),route=raw||'index',params=new URLSearchParams(qs);
@@ -1324,6 +1359,7 @@ async function show(){
  let rows=[];
  try{rows=await list()}catch{if(g===generation)grid.insertAdjacentHTML('beforebegin','<p>Yeni dosyalar yüklenemedi. Sayfayı yenileyin.</p>')}
  if(g!==generation)return;
+ const representedGames=renderUploadedGames(route,rows);
  const old=all('.material-card');
  const staticAll=Array.from($('#page-index').content.querySelectorAll('.material-card')).map(staticRecord);
  const combined=rows.concat(staticAll);
@@ -1339,7 +1375,7 @@ async function show(){
  });
  }
  const general=route==='index'||route==='ara'||grade;
- const visible=route==='index'?rows.filter(r=>r.one_cikar===true):general?rows.filter(r=>!grade||r.sinif===grade):special?rows.filter(r=>sectionOf(r)===route):[];
+ const visible=route==='index'?rows.filter(r=>r.one_cikar===true):general?rows.filter(r=>!grade||r.sinif===grade):special?rows.filter(r=>sectionOf(r)===route&&!(route==='egitici-oyunlar'&&representedGames.has(r.id))):[];
  if(route==='index')old.forEach(c=>c.remove());
  grid.insertAdjacentHTML('afterbegin',visible.map(card).join(''));
  if(route==='index'){
@@ -1361,7 +1397,7 @@ async function show(){
  }
  if(route!=='ara'){
  observePDFThumbnails();
- if(!grid.querySelector('.material-card')&&(general||special))grid.textContent='Henüz materyal eklenmedi.';
+ if(!grid.querySelector('.material-card')&&(general||special)){if(route==='egitici-oyunlar'&&representedGames.size){const emptySection=grid.closest('section');if(emptySection)emptySection.hidden=true;}else grid.textContent='Henüz materyal eklenmedi.';}
  return;
  }
  const filter=$('.filter-form');
